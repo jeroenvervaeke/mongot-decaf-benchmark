@@ -1,0 +1,65 @@
+{
+ "started": "2026-12-23T20:48:25+0000",
+ "machine": {
+  "cpu": "12th Gen Intel(R) Core(TM) i9-12900K",
+  "logical_cpus": 24,
+  "arch": "x86_64",
+  "kernel": "7.3.8-arch1-1",
+  "memory_gib": 31.1,
+  "docker": "29.10.2"
+ },
+ "cpus": {
+  "server": "0-7",
+  "client": "8-15",
+  "mongod": "16-23"
+ },
+ "images": {
+  "java": {
+   "ref": "mongodb/mongodb-community-search@sha256:4eab2db5e2516124ca1a0d7cd28cc7061ac331e05f352a9e99f943c0baba8812",
+   "id": "sha256:fd7ee2e58a565c4ceeffb4dc145ff55a6c583a5ad71b093341bbd33e923c6a9d",
+   "repo_digests": [
+    "mongodb/mongodb-community-search@sha256:4eab2db5e2516124ca1a0d7cd28cc7061ac331e05f352a9e99f943c0baba8812"
+   ],
+   "size_bytes": 559895854,
+   "arch": "amd64"
+  },
+  "decaf": {
+   "ref": "jeroenvervaeke/mongot-decaf:rc3.14",
+   "id": "sha256:afb4cbeffd5d83cfac2454555d22981bd85b8a6109bbbfb55447ce717d60a2b6",
+   "repo_digests": [
+    "jeroenvervaeke/mongot-decaf@sha256:175b65706be4be39901f837c8735c896c4e2d140d6cd0b1f7c0b205c24edde62",
+    "jeroenvervaeke/mongot-decaf@sha256:2d2ecfcc8bacfe5892432a220e8f4998963a181c6621bc63f9fbad47e9f14733"
+   ],
+   "size_bytes": 169019000,
+   "arch": "amd64"
+  },
+  "mongod": {
+   "ref": "mongodb/mongodb-community-server@sha256:03b6ee956c1b6798d9191ee510dfab23d9af54d7faf57ffd6e0e122500cf0576",
+   "id": "sha256:d8a41a08428e393b3fbdd0cdf3c1565d0da04c0d153107344a371ceead4606dc",
+   "repo_digests": [
+    "mongodb/mongodb-community-server@sha256:03b6ee956c1b6798d9191ee510dfab23d9af54d7faf57ffd6e0e122500cf0576"
+   ],
+   "size_bytes": 1128156594,
+   "arch": "amd64"
+  }
+ },
+ "mongod_version": "db version v9.0.9",
+ "settings": {
+  "rounds_per_image": 3,
+  "order": [
+   "java",
+   "decaf",
+   "decaf",
+   "java",
+   "java",
+   "decaf"
+  ],
+  "text_docs": 1000000,
+  "vec_docs": 100000,
+  "secs": 15,
+  "warm": 3,
+  "mem_limit": "16g",
+  "java_flags": "-Xmx8g",
+  "mongod_cache_gb": 2
+ }
+}
