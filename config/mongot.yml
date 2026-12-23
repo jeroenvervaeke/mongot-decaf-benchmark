@@ -1,0 +1,13 @@
+# The mongot configuration both images run with. The runner fills in the $-placeholders.
+syncSource:
+  replicaSet:
+    hostAndPort: ["127.0.0.1:$mongod_port"]
+    scramAuth: {username: mongotUser, passwordFile: "/secret/password", authSource: admin}
+  replicationReader: {readPreference: primary}
+storage: {dataPath: "/data"}
+server: {grpc: {address: "127.0.0.1:$grpc_port", tls: {mode: disabled}}}
+metrics: {enabled: true, address: "127.0.0.1:$metrics_port"}
+healthCheck: {address: "127.0.0.1:$health_port"}
+logging: {verbosity: WARN}
+advancedConfigs:
+  diskMonitor: {pauseInitialSyncThreshold: 0.97, resumeInitialSyncThreshold: 0.96, pauseReplicationThreshold: 0.98, resumeReplicationThreshold: 0.97, crashThreshold: 0.99}
