@@ -85,7 +85,7 @@ async fn measure(
         .await?;
     let acknowledged = Instant::now();
     while acknowledged.elapsed() < Duration::from_secs(60) {
-        let reply = connection.search(&search).await?;
+        let reply = connection.send(&search).await?;
         if is_ok(&reply) && reply.to_string().contains(token) {
             return Ok(acknowledged.elapsed().as_secs_f64());
         }

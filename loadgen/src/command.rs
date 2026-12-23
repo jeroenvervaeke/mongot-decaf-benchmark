@@ -6,23 +6,37 @@ use bytes::Bytes;
 
 use crate::grpc::{Endpoint, Method};
 
-/// Parses one line of extended JSON into the BSON bytes of a command.
-pub fn parse(line: &str) -> anyhow::Result<Bytes> {
+/// A command as BSON bytes, with the mongot method it goes on.
+#[derive(Clone)]
+pub struct Command {
+    pub method: Method,
+    pub body: Bytes,
+}
+
+/// Parses one line of extended JSON into a command.
+pub fn parse(line: &str) -> anyhow::Result<Command> {
     let value: serde_json::Value = serde_json::from_str(line)?;
     let Bson::Document(document) = Bson::try_from(value)? else {
         anyhow::bail!("a command must be a document");
     };
-    Ok(Bytes::from(document.to_vec()?))
+    let name = document
+        .keys()
+        .next()
+        .ok_or_else(|| anyhow::anyhow!("an empty command"))?;
+    Ok(Command {
+        method: Method::for_command(name)?,
+        body: Bytes::from(document.to_vec()?),
+    })
 }
 
-pub fn from_stdin() -> anyhow::Result<Bytes> {
+pub fn from_stdin() -> anyhow::Result<Command> {
     all_from_stdin()?
         .into_iter()
         .next()
         .ok_or_else(|| anyhow::anyhow!("no command on stdin"))
 }
 
-pub fn all_from_stdin() -> anyhow::Result<Vec<Bytes>> {
+pub fn all_from_stdin() -> anyhow::Result<Vec<Command>> {
     std::io::stdin()
         .lock()
         .lines()
@@ -36,11 +50,6 @@ pub fn to_json(reply: Document) -> String {
     Bson::Document(reply).into_relaxed_extjson().to_string()
 }
 
-pub async fn call(endpoint: &Endpoint, method: Method, command: &Bytes) -> anyhow::Result<String> {
-    let connection = endpoint.connect().await?;
-    let reply = match method {
-        Method::Search => connection.search(command).await?,
-        Method::ManageSearchIndex => connection.unary(method, command).await?,
-    };
-    Ok(to_json(reply))
+pub async fn call(endpoint: &Endpoint, command: &Command) -> anyhow::Result<String> {
+    Ok(to_json(endpoint.connect().await?.send(command).await?))
 }

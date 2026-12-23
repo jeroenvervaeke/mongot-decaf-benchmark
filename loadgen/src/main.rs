@@ -42,11 +42,8 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Command {
-    /// Sends one command (extended JSON on stdin) and prints the reply as extended JSON.
-    Call {
-        #[arg(long, value_enum, default_value_t = grpc::Method::Search)]
-        method: grpc::Method,
-    },
+    /// Sends one command (extended JSON on stdin) on its method and prints the reply as extended JSON.
+    Call,
     /// Sends the queries on stdin (one extended JSON document per line) from CONC clients for
     /// WARM then SECS seconds, and prints the count, errors, p50, p99 and rate of the measured part.
     Load {
@@ -76,9 +73,7 @@ async fn main() -> anyhow::Result<()> {
     let cli = Cli::parse();
     let endpoint = grpc::Endpoint::localhost(cli.port);
     let output = match cli.command {
-        Command::Call { method } => {
-            command::call(&endpoint, method, &command::from_stdin()?).await?
-        }
+        Command::Call => command::call(&endpoint, &command::from_stdin()?).await?,
         Command::Load { conc, secs, warm } => {
             let queries = command::all_from_stdin()?;
             load::run(

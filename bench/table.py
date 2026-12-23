@@ -2,7 +2,7 @@
 
 Each cell is the median of an image's rounds, with the lowest and highest round in brackets.
 The last column divides the medians so that a value above 1 means decaf did better: Java / decaf
-for times and sizes, decaf / Java for rates."""
+for times and sizes, decaf / Java for rates. The lag rows have no ratio (see LAG below)."""
 import glob
 import json
 import os
@@ -38,6 +38,10 @@ def header(run, rounds):
 
 
 LOWER, HIGHER = "lower", "higher"
+# Replication lag: lower is better, but the probe repeats its search about every millisecond, so
+# values below 1 ms are not resolved. They show as "< 1" and the row gets no ratio.
+LAG = "lag"
+LAG_RESOLUTION_MS = 1.0
 
 
 def specs(run):
@@ -49,8 +53,8 @@ def specs(run):
         ("RSS 5 s after start, no indexes", "MiB", ["memory_idle", "rss_mb"], 1, LOWER),
         ("initial sync, text documents", "docs/s", ["sync_text", "docs_per_s"], 1, HIGHER),
         ("initial sync, 768-dim vectors", "docs/s", ["sync_vec", "docs_per_s"], 1, HIGHER),
-        ("lag at 1000 writes/s, p50", "ms", ["lag", "p50_s"], 1000, LOWER),
-        ("lag at 1000 writes/s, max of 50", "ms", ["lag", "max_s"], 1000, LOWER),
+        ("lag at 1000 writes/s, p50", "ms", ["lag", "p50_s"], 1000, LAG),
+        ("lag at 1000 writes/s, max of 50", "ms", ["lag", "max_s"], 1000, LAG),
     ]
     for name in queries.CLASSES:
         for clients in queries.CLIENTS:
@@ -75,9 +79,18 @@ def row(rounds, name, unit, path, scale, better):
     for side in ("java", "decaf"):
         values = [v * scale for v in (value(r, side, path) for r in rounds[side]) if v is not None]
         medians[side] = statistics.median(values) if values else None
-        cells.append(f"{fmt(medians[side])} ({fmt(min(values))}-{fmt(max(values))})" if values else "n/a")
+        show = lag_fmt if better == LAG else fmt
+        if not values:
+            cells.append("n/a")
+        elif better == LAG and max(values) < LAG_RESOLUTION_MS:
+            cells.append("< 1 (every round)")
+        else:
+            cells.append(f"{show(medians[side])} ({show(min(values))}-{show(max(values))})")
     j, d = medians["java"], medians["decaf"]
-    ratio = "n/a" if not j or not d else ratio_text(j / d if better == LOWER else d / j)
+    if better == LAG:
+        ratio = "-"
+    else:
+        ratio = "n/a" if not j or not d else ratio_text(j / d if better == LOWER else d / j)
     return f"| {name} | {unit} | {cells[0]} | {cells[1]} | {ratio} |"
 
 
@@ -93,6 +106,10 @@ def value(data, side, path):
             return None
         data = data[key]
     return data
+
+
+def lag_fmt(ms):
+    return "< 1" if ms < LAG_RESOLUTION_MS else fmt(ms)
 
 
 def fmt(x):

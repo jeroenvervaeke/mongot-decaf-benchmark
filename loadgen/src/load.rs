@@ -2,7 +2,7 @@
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use bytes::Bytes;
+use crate::command::Command;
 
 use crate::grpc::{Endpoint, is_ok};
 
@@ -16,7 +16,7 @@ struct Seen {
 
 pub async fn run(
     endpoint: &Endpoint,
-    queries: Vec<Bytes>,
+    queries: Vec<Command>,
     conc: usize,
     warm: Duration,
     secs: Duration,
@@ -57,7 +57,7 @@ pub async fn run(
 
 async fn client_loop(
     endpoint: &Endpoint,
-    queries: &[Bytes],
+    queries: &[Command],
     first: usize,
     from: Instant,
     until: Instant,
@@ -69,7 +69,7 @@ async fn client_loop(
         if sent >= until {
             break;
         }
-        let reply = connection.search(query).await;
+        let reply = connection.send(query).await;
         let elapsed = sent.elapsed();
         if sent < from {
             continue;

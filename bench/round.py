@@ -120,7 +120,7 @@ class Round:
         index status on a slow cycle, so the first complete query marks the end of the sync."""
         started = time.time()
         create = {"createSearchIndexes": coll, "indexes": [{"name": name, "type": kind, "definition": definition}]}
-        reply = host.run("loadgen", "--port", str(host.PORTS["grpc_port"]), "call", "--method", "manage-search-index",
+        reply = host.run("loadgen", "--port", str(host.PORTS["grpc_port"]), "call",
                          stdin=json.dumps(queries.manage(coll, coll_uuid, create)))
         if kind == "search":
             probe = queries.text_command(coll_uuid, {"exists": {"path": "title"}, "count": {"type": "total"}})
