@@ -76,6 +76,6 @@ echo "results: $OUT (mongot on cores $SERVER_CPUS, client on $CLIENT_CPUS, mongo
 # memory of the mongot process, and mounts the repository at the same path so that the paths it
 # gives to Docker are valid on the host.
 docker run --rm --name bench-runner --network host --pid host --cpuset-cpus "$CLIENT_CPUS" \
-  -v "$DOCKER_SOCK:/var/run/docker.sock" -v "$PWD:$PWD" -w "$PWD" -e PYTHONUNBUFFERED=1 "$RUNNER_IMAGE" \
+  -v "$DOCKER_SOCK:/var/run/docker.sock" -v "$PWD:$PWD" -w "$PWD" -e PYTHONUNBUFFERED=1 -e PYTHONDONTWRITEBYTECODE=1 "$RUNNER_IMAGE" \
   python3 bench/window.py --decaf-image "$DECAF_IMAGE" --java-image "$JAVA_IMAGE" --mongod-image "$MONGOD_IMAGE" \
   --server-cpus "$SERVER_CPUS" --client-cpus "$CLIENT_CPUS" --mongod-cpus "$MONGOD_CPUS" --out "$OUT" "${EXTRA[@]}" 2>&1 | tee "$OUT/log.txt"

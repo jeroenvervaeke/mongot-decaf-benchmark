@@ -54,10 +54,10 @@ def specs(run):
     ]
     for name in queries.CLASSES:
         for clients in queries.CLIENTS:
-            key = f"{name}@{clients}"
-            out += [(f"{name}, {clients} clients, p50", "ms", ["queries", key, "p50_us"], 0.001, LOWER),
-                    (f"{name}, {clients} clients, p99", "ms", ["queries", key, "p99_us"], 0.001, LOWER),
-                    (f"{name}, {clients} clients, throughput", "queries/s", ["queries", key, "qps"], 1, HIGHER)]
+            key, noun = f"{name}@{clients}", "client" if clients == 1 else "clients"
+            out += [(f"{name}, {clients} {noun}, p50", "ms", ["queries", key, "p50_us"], 0.001, LOWER),
+                    (f"{name}, {clients} {noun}, p99", "ms", ["queries", key, "p99_us"], 0.001, LOWER),
+                    (f"{name}, {clients} {noun}, throughput", "queries/s", ["queries", key, "qps"], 1, HIGHER)]
     out += [
         ("peak RSS over the run", "MiB", ["memory_end", "peak_rss_mb"], 1, LOWER),
         ("RSS at the end", "MiB", ["memory_end", "rss_mb"], 1, LOWER),
@@ -77,8 +77,12 @@ def row(rounds, name, unit, path, scale, better):
         medians[side] = statistics.median(values) if values else None
         cells.append(f"{fmt(medians[side])} ({fmt(min(values))}-{fmt(max(values))})" if values else "n/a")
     j, d = medians["java"], medians["decaf"]
-    ratio = "n/a" if not j or not d else f"{(j / d if better == LOWER else d / j):.2f}x"
+    ratio = "n/a" if not j or not d else ratio_text(j / d if better == LOWER else d / j)
     return f"| {name} | {unit} | {cells[0]} | {cells[1]} | {ratio} |"
+
+
+def ratio_text(r):
+    return f"{r:,.0f}x" if r >= 100 else f"{r:.2f}x"
 
 
 def value(data, side, path):

@@ -84,8 +84,9 @@ sends queries to mongot directly, without mongod in between. This measures mongo
 mongod's query planning or the network between them. Each client has its own HTTP/2 connection
 and opens a new stream per query, as mongod does, and kills a cursor that a reply leaves open.
 
-The load client runs on its own cores. In a check run on the same machine it reached about
-75,000 term queries per second at 32 clients, so it is not the limit at the rates in the table.
+The load client runs on its own cores. In a short check on the same machine and the same client
+cores, with a small index of 10,000 documents, it sent 140,000 phrase queries per second at 32
+clients. That is above every rate in the table, so the client is not what limits them.
 
 ## Setup of the run
 

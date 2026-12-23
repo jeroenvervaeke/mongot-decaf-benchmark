@@ -1,4 +1,4 @@
-# The mongot configuration both images run with. The runner fills in the $-placeholders.
+# The mongot configuration both images run with. The runner fills in the ports (the names after a dollar sign).
 syncSource:
   replicaSet:
     hostAndPort: ["127.0.0.1:$mongod_port"]
