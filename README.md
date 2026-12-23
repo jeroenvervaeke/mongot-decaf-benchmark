@@ -142,3 +142,8 @@ each round.
 
 The script uses the container names `bench-mongod`, `bench-mongot`, `bench-runner` and
 `bench-build`, and the ports 28918 (mongod), 28929, 28949 and 28982 (mongot) on 127.0.0.1.
+
+## License
+
+The scripts and the load client in this repository are under the MIT license, see
+[`LICENSE`](LICENSE). The images under test have their own licenses.
