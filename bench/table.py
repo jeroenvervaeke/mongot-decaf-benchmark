@@ -30,11 +30,11 @@ def render(directory):
 
 def header(run, rounds):
     m, c = run["machine"], run["cpus"]
-    loads = [round(r.get("load_max", -1), 1) for side in rounds.values() for r in side]
+    loads = {side: [round(r.get("load_max", -1), 1) for r in rs] for side, rs in rounds.items()}
     return (f"Machine: {m['cpu']}, {m['logical_cpus']} logical CPUs, {m['memory_gib']} GiB, {m['arch']}, kernel {m['kernel']}, Docker {m['docker']}. "
             f"Cores: mongot {c['server']}, load client {c['client']}, mongod {c['mongod']}. {run['mongod_version']}. "
             f"Rounds: Java {len(rounds['java'])}, decaf {len(rounds['decaf'])}, in the order {' '.join(run['settings']['order'])}. "
-            f"Highest one-minute load per round: {loads}.")
+            f"Highest one-minute load of the machine per round: Java {loads['java']}, decaf {loads['decaf']}.")
 
 
 LOWER, HIGHER = "lower", "higher"
