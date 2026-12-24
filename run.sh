@@ -4,7 +4,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-DECAF_IMAGE=jeroenvervaeke/mongot-decaf:rc3.15
+DECAF_IMAGE=jeroenvervaeke/mongot-decaf:rc3.16
 JAVA_IMAGE=mongodb/mongodb-community-search@sha256:4eab2db5e2516124ca1a0d7cd28cc7061ac331e05f352a9e99f943c0baba8812
 # MongoDB Community Server 9.0.9, pinned by digest.
 MONGOD_IMAGE=mongodb/mongodb-community-server@sha256:03b6ee956c1b6798d9191ee510dfab23d9af54d7faf57ffd6e0e122500cf0576
