@@ -2,7 +2,8 @@
 
 Each cell is the median of an image's rounds, with the lowest and highest round in brackets.
 The last column divides the medians so that a value above 1 means decaf did better: Java / decaf
-for times and sizes, decaf / Java for rates. The lag rows have no ratio (see LAG below)."""
+for times and sizes, decaf / Java for rates. A lag row whose median is below the resolution has no
+ratio (see LAG below)."""
 import glob
 import json
 import os
@@ -39,7 +40,7 @@ def header(run, rounds):
 
 LOWER, HIGHER = "lower", "higher"
 # Replication lag: lower is better, but the probe repeats its search about every millisecond, so
-# values below 1 ms are not resolved. They show as "< 1" and the row gets no ratio.
+# values below 1 ms are not resolved. They show as "< 1", and a row with such a median gets no ratio.
 LAG = "lag"
 LAG_RESOLUTION_MS = 1.0
 
@@ -87,10 +88,10 @@ def row(rounds, name, unit, path, scale, better):
         else:
             cells.append(f"{show(medians[side])} ({show(min(values))}-{show(max(values))})")
     j, d = medians["java"], medians["decaf"]
-    if better == LAG:
+    if better == LAG and (not j or not d or min(j, d) < LAG_RESOLUTION_MS):
         ratio = "-"
     else:
-        ratio = "n/a" if not j or not d else ratio_text(j / d if better == LOWER else d / j)
+        ratio = "n/a" if not j or not d else ratio_text(j / d if better in (LOWER, LAG) else d / j)
     return f"| {name} | {unit} | {cells[0]} | {cells[1]} | {ratio} |"
 
 

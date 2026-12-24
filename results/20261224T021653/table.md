@@ -8,7 +8,7 @@ Machine: 12th Gen Intel(R) Core(TM) i9-12900K, 24 logical CPUs, 31.1 GiB, x86_64
 | initial sync, text documents | docs/s | 88,817 (88,620-93,180) | 197,583 (190,255-200,707) | 2.22x |
 | initial sync, 768-dim vectors | docs/s | 5,863 (5,748-5,991) | 7,088 (6,595-7,316) | 1.21x |
 | lag at 1000 writes/s, p50 | ms | 962 (913-1,007) | < 1 (every round) | - |
-| lag at 1000 writes/s, max of 50 | ms | 1,048 (1,033-1,052) | 5.45 (5.19-5.63) | - |
+| lag at 1000 writes/s, max of 50 | ms | 1,048 (1,033-1,052) | 5.45 (5.19-5.63) | 192x |
 | term, 1 client, p50 | ms | 0.236 (0.229-0.243) | 0.088 (0.087-0.089) | 2.68x |
 | term, 1 client, p99 | ms | 0.438 (0.386-0.445) | 0.11 (0.109-0.11) | 3.98x |
 | term, 1 client, throughput | queries/s | 3,971 (3,889-4,193) | 10,891 (10,870-11,058) | 2.74x |

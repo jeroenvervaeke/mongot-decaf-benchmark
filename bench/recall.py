@@ -4,7 +4,8 @@ It loads the same data as a benchmark round and builds only the vector index. Th
 200 vector-ann queries of the benchmark twice: as they are (numCandidates 100, limit 10), and
 as exact searches with the same query vector. Recall@10 of a query is the share of the ANN
 results that score at least as high as the 10th exact result, so ties count as hits. The script
-also checks whether both images return the same exact top 10 with the same scores."""
+also checks whether both images return the same exact top 10 with the same scores, and counts per
+query class how often the first reply leaves a cursor open (which the load client then kills)."""
 import json
 import os
 import shutil
@@ -45,25 +46,33 @@ def main():
 
 
 def measure(r):
-    """The ids that each ANN query and its exact twin return on one image."""
+    """The ids and scores that each ANN query and its exact twin return on one image, and the
+    number of queries per class whose first reply leaves a cursor open."""
     ut, uv = coll_uuid("text"), coll_uuid("vec")
     clear_catalog()
     r.start(fresh=True)
     r.build("vec", uv, "vec", "vectorSearch", queries.VECTOR_INDEX, r.s.vec_docs)
-    out = []
-    for line in queries.by_class(ut, uv)["vector-ann"]:
+    r.build("text", ut, "default", "search", queries.TEXT_INDEX, r.s.text_docs)
+    by_class = queries.by_class(ut, uv)
+    pairs = []
+    for line in by_class["vector-ann"]:
         ann = json.loads(line)
         exact = {k: v for k, v in ann.items() if k != "numCandidates"} | {"exact": True}
-        out.append({"ann": hits(ann), "exact": hits(exact)})
-    return out
+        pairs.append({"ann": hits(ann), "exact": hits(exact)})
+    open_cursors = {name: sum(1 for line in lines if call(json.loads(line))["cursor"]["id"] != 0) for name, lines in by_class.items()}
+    return {"pairs": pairs, "open_cursors": open_cursors}
+
+
+def call(command):
+    reply = json.loads(host.run("loadgen", "--port", str(host.PORTS["grpc_port"]), "call", stdin=json.dumps(command)))
+    if reply.get("ok") != 1:
+        raise RuntimeError(f"query failed: {str(reply)[:300]}")
+    return reply
 
 
 def hits(command):
     """The [id, score] pairs a vector query returns."""
-    reply = json.loads(host.run("loadgen", "--port", str(host.PORTS["grpc_port"]), "call", stdin=json.dumps(command)))
-    if reply.get("ok") != 1:
-        raise RuntimeError(f"query failed: {str(reply)[:300]}")
-    cursor = reply["cursor"]
+    cursor = call(command)["cursor"]
     return [[doc["_id"], doc["$vectorSearchScore"]] for doc in cursor.get("firstBatch", cursor.get("nextBatch", []))]
 
 
@@ -75,10 +84,12 @@ def recall(query, tolerance=1e-6):
 def summarize(found):
     summary = {}
     for side, results in found.items():
-        recalls = [recall(q) for q in results]
+        recalls = [recall(q) for q in results["pairs"]]
         summary[side] = {"queries": len(recalls), "mean_recall_at_10": statistics.mean(recalls), "min_recall_at_10": min(recalls),
-                         "queries_with_full_recall": sum(1 for x in recalls if x == 1.0)}
-    pairs = list(zip(found["java"], found["decaf"]))
+                         "queries_with_full_recall": sum(1 for x in recalls if x == 1.0),
+                         "top_hit_found": sum(1 for q in results["pairs"] if q["ann"][0][0] == q["exact"][0][0]),
+                         "open_cursors_of_200": results["open_cursors"]}
+    pairs = list(zip(found["java"]["pairs"], found["decaf"]["pairs"]))
     ids = lambda q: [i for i, _ in q["exact"]]
     summary["exact_top10_same_ids"] = sum(1 for j, d in pairs if set(ids(j)) == set(ids(d)))
     summary["exact_top10_same_order"] = sum(1 for j, d in pairs if ids(j) == ids(d))

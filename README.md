@@ -17,7 +17,11 @@ mongot-decaf is an unofficial, work-in-progress implementation of mongot in Rust
 
 It is meant to answer the same commands as Java mongot. The evidence for that comes from outside
 this repository: decaf passes the mongot conformance suite in its own repository, 2363 of 2363
-scenarios, against mongod 9.0.9. This benchmark measures speed and resources, not compatibility.
+scenarios, against mongod 9.0.9. Each scenario drives mongod and mongot through a series of steps
+and asserts the expected replies and statuses, and the commands that mongot sends to mongod. The
+scenarios were written against Java mongot and are run against it as the reference. The suite is
+not public yet, so readers cannot check this claim themselves. This benchmark measures speed and
+resources, not compatibility.
 
 Both images run as containers from their public images with the same configuration file
 ([`config/mongot.yml`](config/mongot.yml)), against the same mongod, on the same cores. The only
@@ -27,9 +31,11 @@ per-image setting is the Java heap size, explained under [Setup](#setup-of-the-r
 
 <!-- RESULTS:BEGIN -->
 Run of 24 December 2026. The raw data is in [`results/20261224T021653/`](results/20261224T021653): one JSON file per round,
-`run.json` with the machine and the image digests, `table.md` and the log. The recall check is in
-[`results/20261224T021653-recall/`](results/20261224T021653-recall). An earlier run used a data generator that repeated the same
-documents many times; it was discarded and its results were removed.
+`run.json` with the machine and the image digests, `table.md` and the log. The three recall
+checks are in the directories that end in `-recall`, `-recall-build2` and `-recall-build3`. The
+first one was made before the check also counted open cursors. An earlier run used a data
+generator that repeated the same documents many times; it was discarded and its results were
+removed.
 
 - **Machine**: Intel Core i9-12900K (8 performance cores with 2 threads each, 8 efficiency
   cores; 24 logical CPUs), 31 GiB RAM, Samsung 990 PRO NVMe SSD, Linux 7.3.8, Docker 29.10.2, x86_64.
@@ -42,25 +48,32 @@ documents many times; it was discarded and its results were removed.
 ### Vector search recall
 
 Recall@10 of the 200 vector-ann queries (`numCandidates` 100, `limit` 10), measured as described
-under [Correctness](#correctness), on the same data as the benchmark:
+under [Correctness](#correctness), on the same data as the benchmark. The check builds the vector
+index anew each time, and the graph of an approximate index differs from build to build, so it
+ran three times. "Top hit found" counts the queries whose first ANN hit is the first exact hit.
 
-| | mean recall@10 | lowest | top hit found |
-|---|---|---|---|
-| Java | 0.39 | 0.0 | 91 of 200 |
-| decaf | 0.44 | 0.1 | 94 of 200 |
+| build | Java mean recall@10 | decaf mean recall@10 | Java lowest | decaf lowest | Java top hit found | decaf top hit found |
+|---|---|---|---|---|---|---|
+| 1 ([data](results/20261224T021653-recall)) | 0.393 | 0.441 | 0.0 | 0.1 | 91 of 200 | 94 of 200 |
+| 2 ([data](results/20261224T021653-recall-build2)) | 0.407 | 0.440 | 0.0 | 0.1 | 84 of 200 | 86 of 200 |
+| 3 ([data](results/20261224T021653-recall-build3)) | 0.411 | 0.473 | 0.1 | 0.1 | 87 of 200 | 96 of 200 |
 
-Exact search returned the same top 10, in the same order and with the same scores, on both
-images for all 200 queries. The recall of both images is low because the vectors are uniformly
-random, which puts most vectors at a similar distance from any query and makes approximate search
-hard; 100 candidates is also a small number for 768 dimensions. Java's mean recall was 0.39 to
-0.41 over three builds of the same index on this data, so differences of that size mean little.
+Java's mean recall ranged from 0.393 to 0.411 and decaf's from 0.440 to 0.473. The ranges do not
+overlap: decaf's recall was higher in all three builds, by 0.03 to 0.06. Three builds are a small
+sample. In any case decaf does not buy its vector speed with worse results.
+
+Exact search returned the same top 10 ids with the same scores on both images for all 200
+queries in every build. The order differed in one query in one build, between hits with equal
+scores. The recall of both images is low because the vectors are uniformly random, which puts most
+vectors at a similar distance from any query and makes approximate search hard; 100 candidates is
+also a small number for 768 dimensions.
 
 ### Speed and resources
 
 A cell gives the median of the 3 rounds and, in brackets, the lowest and the highest round. The
 last column divides the medians so that a value above 1 means decaf did better: Java / decaf for
-times and sizes, decaf / Java for rates. The lag rows have no ratio, because decaf's lag is below
-what the method resolves.
+times and sizes, decaf / Java for rates. The p50 lag row has no ratio, because decaf's median lag
+is below what the method resolves.
 
 | measure | unit | Java median (min-max) | decaf median (min-max) | decaf better by |
 |---|---|---|---|---|
@@ -70,7 +83,7 @@ what the method resolves.
 | initial sync, text documents | docs/s | 88,817 (88,620-93,180) | 197,583 (190,255-200,707) | 2.22x |
 | initial sync, 768-dim vectors | docs/s | 5,863 (5,748-5,991) | 7,088 (6,595-7,316) | 1.21x |
 | lag at 1000 writes/s, p50 | ms | 962 (913-1,007) | < 1 (every round) | - |
-| lag at 1000 writes/s, max of 50 | ms | 1,048 (1,033-1,052) | 5.45 (5.19-5.63) | - |
+| lag at 1000 writes/s, max of 50 | ms | 1,048 (1,033-1,052) | 5.45 (5.19-5.63) | 192x |
 | term, 1 client, p50 | ms | 0.236 (0.229-0.243) | 0.088 (0.087-0.089) | 2.68x |
 | term, 1 client, p99 | ms | 0.438 (0.386-0.445) | 0.11 (0.109-0.11) | 3.98x |
 | term, 1 client, throughput | queries/s | 3,971 (3,889-4,193) | 10,891 (10,870-11,058) | 2.74x |
@@ -174,23 +187,31 @@ Query errors: none. Incomplete rounds: none.
 Notes on reading the table:
 
 - **Vector-ann at 1 client** is the one class where Java is faster: 606 against 394 queries per
-  second. At 8 and 32 clients decaf is faster. Decaf's recall in these queries is slightly higher
-  (see above), so it does not buy its speed with worse results.
+  second. At 8 and 32 clients decaf is faster. Decaf's recall in these queries was slightly higher
+  in all three builds of the recall check (see above).
 - **Compound at 32 clients** has almost the same median latency on both images (1.07x); decaf's
   p99 and throughput are better.
+- **Open cursors.** A reply leaves a cursor open when the query has more hits than the first
+  batch; the client then kills it, and the latency includes that. In a count with the recall
+  check, both images left a cursor open for the same queries: all 200 of term, compound, fuzzy,
+  wildcard, facet, sort and highlight, 41 of 200 phrase queries, and none of the vector queries.
+  So the extra round trip weighs the same on both images.
 - **The Java heap** in use at the end depends on when the last garbage collection ran. Peak RSS
   is the better measure of what the process needed.
-- **The load client** is not what limits the rates. The highest rate in the table is 74,428 term
-  queries per second at 32 clients against decaf. In a short check on the same client cores, with
-  an index of 10,000 documents, the client sent 140,000 phrase queries per second to decaf (tag
-  `rc3.13`).
+- **The load client** sustained 74,428 term queries per second at 32 clients against decaf, the
+  highest rate in the table. Every other row has a lower rate, so the client was not their limit.
+  For the term row at 32 clients itself we cannot rule it out: we did not measure the client's
+  CPU use during the run.
+- **Java's vector-ann scaling** is flat: 606 queries per second at 1 client, 971 at 8 (1.6x) and
+  1,053 at 32. Java had 8 cores and an 8 GB heap. We did not investigate why it scales this way.
 - **Machine load.** The highest one-minute load of the whole machine was 16.9 to 20.0 in the Java
-  rounds and 25.3 to 26.2 in the decaf rounds. The load counts every runnable thread, so it
-  includes the benchmark's own mongot, client and mongod, which run on all 24 logical CPUs. The
-  load was higher in the decaf rounds; we did not break it down by process, so we cannot say which
-  threads made the difference. Before every query measurement the cores of the mongot under
-  test were at least 99.6 % idle, and the results vary little between rounds of the same image,
-  so we see no sign that other work on the machine affected them.
+  rounds and 25.3 to 26.2 in the decaf rounds. The load counts every thread that is running or
+  waiting to run, on the whole machine. It includes the benchmark's own mongot, client and mongod,
+  which are pinned to separate core sets that together cover all 24 logical CPUs. A load above 24
+  means that threads were queued for a CPU at times. The load was higher in the decaf rounds; we
+  did not break it down by process, so we cannot say which threads made the difference. The cores
+  of the mongot under test were at least 99.6 % idle just before every query measurement; we did
+  not measure what else ran during the measurements.
 <!-- RESULTS:END -->
 
 ## What is measured, and how
@@ -307,22 +328,29 @@ single request and reply (see `CommandStreamMethods.java` in the mongot source).
 ([`loadgen/`](loadgen)) sends its queries to mongot directly on these methods, without mongod in
 between. This measures mongot itself, not mongod's own work or the network between them.
 
-- **Request.** A `search` or `vectorSearch` command with `$db`, `collectionUUID` and the query.
-  Text queries also set `cursorOptions.batchSize` to 10. For text queries these are the required
-  fields of the search command (`SearchCommandDefinition.java`) plus the batch size. mongod may send optional fields
-  that the benchmark does not, such as `explain` or `optimizationFlags`. We did not record
-  mongod's traffic to compare.
+- **Request.** A text query is a `search` command with `$db`, `collectionUUID`, `query` and
+  `cursorOptions.batchSize` 10. The first three after the command name are the required fields of
+  the search command (`SearchCommandDefinition.java`). A vector query is a `vectorSearch` command
+  with `$db`, `collectionUUID`, `index`, `path`, `queryVector`, `limit`, and `numCandidates` or
+  `exact: true`. Its required command fields are `$db` and `collectionUUID`
+  (`VectorSearchCommandDefinition.java`); the others are the vector query itself. Both commands
+  have optional fields that the benchmark does not send, such as `explain`, `viewName` or
+  `deadlineTimestampMs`. We did not record mongod's traffic, so we have not checked which fields
+  mongod sends.
 - **Method.** A `search` command goes on the `search` method and a `vectorSearch` command on the
   `vectorSearch` method. mongot's own test client opens a stream on the matching method for each
   (`GrpcStreamingClient.java`).
   Java mongot serves both methods with the same handler (`GrpcStreamingServer.java`, lines
-  296-298).
+  296-298), so for Java the method a query arrives on makes no difference to the work done. We
+  have not checked mongod's own code for how it picks the method.
 - **Reply.** A cursor with the first batch of hits, each an `_id` and a score; `vars` with the
   facet counts for the facet queries; and `ok: 1`. mongod would then fetch the documents itself.
 - **Streams.** Each client has its own HTTP/2 connection and opens a new stream per query. When
-  a reply leaves a cursor open, the client sends `killCursors` on the same stream.
+  a reply leaves a cursor open, the client sends `killCursors` on the same stream and waits for
+  its reply. The latency of the query includes that round trip. How often each image leaves a
+  cursor open is listed with the results.
 
-The load client runs on its own cores. The results say why it does not limit the rates.
+The load client runs on its own cores. The results discuss whether it limits the rates.
 
 ## Setup of the run
 
