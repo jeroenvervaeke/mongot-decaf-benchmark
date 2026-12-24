@@ -45,29 +45,6 @@ removed.
   `jeroenvervaeke/mongot-decaf:rc3.15` (amd64 image `sha256:2618fce0…7afc7`); mongod 9.0.9.
 - **Rounds**: 3 per image, in the order Java, decaf, decaf, Java, Java, decaf.
 
-### Vector search recall
-
-Recall@10 of the 200 vector-ann queries (`numCandidates` 100, `limit` 10), measured as described
-under [Correctness](#correctness), on the same data as the benchmark. The check builds the vector
-index anew each time, and the graph of an approximate index differs from build to build, so it
-ran three times. "Top hit found" counts the queries whose first ANN hit is the first exact hit.
-
-| build | Java mean recall@10 | decaf mean recall@10 | Java lowest | decaf lowest | Java top hit found | decaf top hit found |
-|---|---|---|---|---|---|---|
-| 1 ([data](results/20261224T021653-recall)) | 0.393 | 0.441 | 0.0 | 0.1 | 91 of 200 | 94 of 200 |
-| 2 ([data](results/20261224T021653-recall-build2)) | 0.407 | 0.440 | 0.0 | 0.1 | 84 of 200 | 86 of 200 |
-| 3 ([data](results/20261224T021653-recall-build3)) | 0.411 | 0.473 | 0.1 | 0.1 | 87 of 200 | 96 of 200 |
-
-Java's mean recall ranged from 0.393 to 0.411 and decaf's from 0.440 to 0.473. The ranges do not
-overlap: decaf's recall was higher in all three builds, by 0.03 to 0.06. Three builds are a small
-sample. In any case decaf does not buy its vector speed with worse results.
-
-Exact search returned the same top 10 ids with the same scores on both images for all 200
-queries in every build. The order differed in one query in one build, between hits with equal
-scores. The recall of both images is low because the vectors are uniformly random, which puts most
-vectors at a similar distance from any query and makes approximate search hard; 100 candidates is
-also a small number for 768 dimensions.
-
 ### Speed and resources
 
 A cell gives the median of the 3 rounds and, in brackets, the lowest and the highest round. The
@@ -188,7 +165,7 @@ Notes on reading the table:
 
 - **Vector-ann at 1 client** is the one class where Java is faster: 606 against 394 queries per
   second. At 8 and 32 clients decaf is faster. Decaf's recall in these queries was slightly higher
-  in all three builds of the recall check (see above).
+  in all three builds of the recall check (see below).
 - **Compound at 32 clients** has almost the same median latency on both images (1.07x); decaf's
   p99 and throughput are better.
 - **Open cursors.** A reply leaves a cursor open when the query has more hits than the first
@@ -212,6 +189,30 @@ Notes on reading the table:
   did not break it down by process, so we cannot say which threads made the difference. The cores
   of the mongot under test were at least 99.6 % idle just before every query measurement; we did
   not measure what else ran during the measurements.
+
+### Vector search recall
+
+Recall@10 of the 200 vector-ann queries (`numCandidates` 100, `limit` 10), measured as described
+under [Correctness](#correctness), on the same data as the benchmark. The check builds the vector
+index anew each time, and the graph of an approximate index differs from build to build, so it
+ran three times. "Top hit found" counts the queries whose first ANN hit is the first exact hit.
+
+| build | Java mean recall@10 | decaf mean recall@10 | Java lowest | decaf lowest | Java top hit found | decaf top hit found |
+|---|---|---|---|---|---|---|
+| 1 ([data](results/20261224T021653-recall)) | 0.393 | 0.441 | 0.0 | 0.1 | 91 of 200 | 94 of 200 |
+| 2 ([data](results/20261224T021653-recall-build2)) | 0.407 | 0.440 | 0.0 | 0.1 | 84 of 200 | 86 of 200 |
+| 3 ([data](results/20261224T021653-recall-build3)) | 0.411 | 0.473 | 0.1 | 0.1 | 87 of 200 | 96 of 200 |
+
+Java's mean recall ranged from 0.393 to 0.411 and decaf's from 0.440 to 0.473. The ranges do not
+overlap: decaf's recall was higher in all three builds, by 0.03 to 0.06. Three builds are a small
+sample. In any case decaf does not buy its vector speed with worse results.
+
+Exact search returned the same top 10 ids with the same scores on both images for all 200
+queries in every build. The order differed in one query in one build, between hits with equal
+scores. The recall of both images is low because the vectors are uniformly random, which puts most
+vectors at a similar distance from any query and makes approximate search hard; 100 candidates is
+also a small number for 768 dimensions.
+
 <!-- RESULTS:END -->
 
 ## What is measured, and how
