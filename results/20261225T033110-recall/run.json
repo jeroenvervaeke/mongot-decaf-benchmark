@@ -1,5 +1,5 @@
 {
- "started": "2026-12-24T09:29:43+0000",
+ "started": "2026-12-25T05:09:19+0000",
  "machine": {
   "cpu": "12th Gen Intel(R) Core(TM) i9-12900K",
   "logical_cpus": 24,
@@ -24,13 +24,13 @@
    "arch": "amd64"
   },
   "decaf": {
-   "ref": "jeroenvervaeke/mongot-decaf:rc3.16",
-   "id": "sha256:ea1bce7e35d9720e8586a68acb139e25d53d17a52911f2065f7b119514b3b414",
+   "ref": "jeroenvervaeke/mongot-decaf:rc3.18",
+   "id": "sha256:5b5403cd97d84570da2fd8fcb87fcfbc272624cac7dab42c8a6f13db1d90ce4c",
    "repo_digests": [
-    "jeroenvervaeke/mongot-decaf@sha256:f5e29b47d57682397045b5a76e904405f9ccf3e2b9cc49045d51116b172e9d1c",
-    "jeroenvervaeke/mongot-decaf@sha256:fe4e2107674b22357941d7ee2c748665d69c53f1f801c429c0a924571ed7c909"
+    "jeroenvervaeke/mongot-decaf@sha256:0117d76f652b8dfeea2d0ee3d446f0752ce885fd9f2a7ae87eb45c2dd338ab48",
+    "jeroenvervaeke/mongot-decaf@sha256:88fd013362115756bffc231651849a8ec28cd07e2705a1f429e7f3069258d190"
    ],
-   "size_bytes": 169159368,
+   "size_bytes": 169169088,
    "arch": "amd64"
   },
   "mongod": {
