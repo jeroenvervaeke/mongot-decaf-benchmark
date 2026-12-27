@@ -1,5 +1,5 @@
 {
- "started": "2026-12-26T22:22:14+0000",
+ "started": "2026-12-27T07:47:56+0000",
  "machine": {
   "cpu": "12th Gen Intel(R) Core(TM) i9-12900K",
   "logical_cpus": 24,
@@ -24,10 +24,10 @@
    "arch": "amd64"
   },
   "decaf": {
-   "ref": "mongot-decaf:rc3.23",
-   "id": "sha256:d5507f4ab255e72cfed789b6742bdbbadca9ea687410e1f0c9a95118445c72b0",
+   "ref": "mongot-decaf:rc3.24",
+   "id": "sha256:a8fa8613363ba84f4a5add3332810b6b3db49e7382038ab575b3da777111f50a",
    "repo_digests": [],
-   "size_bytes": 169812832,
+   "size_bytes": 169822920,
    "arch": "amd64"
   },
   "mongod": {
