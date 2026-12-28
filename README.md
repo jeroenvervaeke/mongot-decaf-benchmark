@@ -9,7 +9,7 @@ This repository compares two implementations of mongot, the search server behind
   `/mongot-on-prem/VERSION.txt` in the image),
   `mongodb/mongodb-community-search@sha256:4eab2db5e2516124ca1a0d7cd28cc7061ac331e05f352a9e99f943c0baba8812`.
 - **mongot-decaf**: published as the multi-arch image `jeroenvervaeke/mongot-decaf`. Tags such as
-  `rc3.24`, which the run below used, are release candidates.
+  `rc3.26`, which the run below used, are release candidates.
 
 ## What mongot-decaf is
 
@@ -30,7 +30,7 @@ per-image setting is the Java heap size, explained under [Setup](#setup-of-the-r
 ## Results
 
 <!-- RESULTS:BEGIN -->
-Run of 27 December 2026. The raw data is in [`results/20261227T061138/`](results/20261227T061138): one JSON file per round,
+Run of 28 December 2026. The raw data is in [`results/20261228T044215/`](results/20261228T044215): one JSON file per round,
 `run.json` with the machine and the image digests, `table.md` and the log. The three recall
 checks are in the directories that end in `-recall`, `-recall-build2` and `-recall-build3`. An
 earlier run used a data generator that repeated the same documents many times; it was
@@ -41,7 +41,7 @@ discarded and its results were removed.
 - **Cores**: mongot under test on 0-7 (4 performance cores), load client on 8-15 (the other 4
   performance cores), mongod on 16-23 (the efficiency cores).
 - **Images**: Java 1.80.0, `mongodb/mongodb-community-search@sha256:4eab2db5…8812`; decaf
-  `jeroenvervaeke/mongot-decaf:rc3.24` (amd64 image `sha256:a40c5e6a…6bad6`); mongod 9.0.9.
+  `jeroenvervaeke/mongot-decaf:rc3.26` (amd64 image `sha256:ed805931…335f2`); mongod 9.0.9.
 - **Rounds**: 3 per image, in the order Java, decaf, decaf, Java, Java, decaf.
 
 ### Speed and resources
@@ -54,134 +54,141 @@ is below what the method resolves.
 | measure | unit | Java median (min-max) | decaf median (min-max) | decaf better by |
 |---|---|---|---|---|
 | container image size (uncompressed) | MB | 560 (560-560) | 170 (170-170) | 3.30x |
-| start, empty data directory, to healthy | s | 1.93 (1.91-2.24) | 0.393 (0.389-0.402) | 4.92x |
-| RSS 5 s after start, no indexes | MiB | 340 (327-348) | 22.4 (22.3-23.8) | 15.20x |
-| initial sync, text documents | docs/s | 92,158 (90,860-93,044) | 194,135 (191,102-201,527) | 2.11x |
-| initial sync, 768-dim vectors | docs/s | 5,608 (5,562-5,798) | 10,481 (10,187-10,941) | 1.87x |
-| lag at 1000 writes/s, p50 | ms | 1,019 (1,010-1,020) | < 1 (every round) | - |
-| lag at 1000 writes/s, max of 50 | ms | 1,078 (1,076-1,087) | 5.55 (4.66-5.56) | 194x |
-| term, 1 client, p50 | ms | 0.251 (0.249-0.257) | 0.079 (0.076-0.079) | 3.18x |
-| term, 1 client, p99 | ms | 0.441 (0.425-0.451) | 0.101 (0.099-0.103) | 4.37x |
-| term, 1 client, throughput | queries/s | 3,772 (3,731-3,857) | 12,297 (12,202-12,690) | 3.26x |
-| term, 8 clients, p50 | ms | 0.446 (0.439-0.447) | 0.141 (0.14-0.141) | 3.16x |
-| term, 8 clients, p99 | ms | 1.05 (1.01-1.08) | 0.282 (0.28-0.283) | 3.72x |
-| term, 8 clients, throughput | queries/s | 16,120 (16,077-16,280) | 50,593 (50,375-50,757) | 3.14x |
-| term, 32 clients, p50 | ms | 1.21 (1.18-1.24) | 0.343 (0.343-0.344) | 3.54x |
-| term, 32 clients, p99 | ms | 7.15 (6.97-7.62) | 0.835 (0.821-0.836) | 8.56x |
-| term, 32 clients, throughput | queries/s | 18,956 (18,840-19,238) | 86,520 (86,302-86,784) | 4.56x |
-| phrase, 1 client, p50 | ms | 0.25 (0.246-0.251) | 0.101 (0.101-0.101) | 2.48x |
-| phrase, 1 client, p99 | ms | 1.42 (1.41-1.43) | 0.452 (0.45-0.452) | 3.14x |
-| phrase, 1 client, throughput | queries/s | 2,837 (2,827-2,865) | 7,838 (7,819-7,845) | 2.76x |
-| phrase, 8 clients, p50 | ms | 0.462 (0.461-0.479) | 0.213 (0.213-0.214) | 2.17x |
-| phrase, 8 clients, p99 | ms | 2.42 (2.39-2.42) | 1.33 (1.31-1.34) | 1.81x |
-| phrase, 8 clients, throughput | queries/s | 12,390 (12,169-12,491) | 25,461 (25,351-25,527) | 2.05x |
-| phrase, 32 clients, p50 | ms | 1.18 (1.17-1.22) | 0.741 (0.741-0.742) | 1.60x |
-| phrase, 32 clients, p99 | ms | 14.8 (14.6-14.9) | 4.73 (4.7-4.73) | 3.13x |
-| phrase, 32 clients, throughput | queries/s | 13,833 (13,686-13,923) | 31,109 (31,078-31,111) | 2.25x |
-| compound, 1 client, p50 | ms | 0.463 (0.459-0.468) | 0.196 (0.193-0.197) | 2.36x |
-| compound, 1 client, p99 | ms | 1.09 (1.07-1.1) | 0.287 (0.283-0.287) | 3.80x |
-| compound, 1 client, throughput | queries/s | 1,885 (1,882-1,913) | 4,908 (4,896-4,992) | 2.60x |
-| compound, 8 clients, p50 | ms | 0.795 (0.783-0.798) | 0.334 (0.334-0.336) | 2.38x |
-| compound, 8 clients, p99 | ms | 2.06 (2-2.07) | 0.652 (0.651-0.665) | 3.16x |
-| compound, 8 clients, throughput | queries/s | 8,638 (8,589-8,762) | 22,253 (22,142-22,275) | 2.58x |
-| compound, 32 clients, p50 | ms | 2.12 (2.12-2.19) | 0.936 (0.932-0.937) | 2.26x |
-| compound, 32 clients, p99 | ms | 14.8 (14.7-14.8) | 3.46 (3.46-3.48) | 4.27x |
-| compound, 32 clients, throughput | queries/s | 9,733 (9,528-9,737) | 28,977 (28,941-29,061) | 2.98x |
-| fuzzy, 1 client, p50 | ms | 6.7 (6.62-6.81) | 0.742 (0.737-0.747) | 9.03x |
-| fuzzy, 1 client, p99 | ms | 12.7 (11.9-12.8) | 1.21 (1.21-1.22) | 10.49x |
-| fuzzy, 1 client, throughput | queries/s | 154 (151-156) | 1,253 (1,244-1,261) | 8.13x |
-| fuzzy, 8 clients, p50 | ms | 10.6 (10.4-10.8) | 2.69 (2.69-2.7) | 3.92x |
-| fuzzy, 8 clients, p99 | ms | 22.3 (21.5-22.9) | 8.1 (8.06-8.13) | 2.76x |
-| fuzzy, 8 clients, throughput | queries/s | 739 (727-753) | 2,560 (2,557-2,564) | 3.46x |
-| fuzzy, 32 clients, p50 | ms | 39.3 (38.6-40.1) | 9.69 (9.68-9.81) | 4.06x |
-| fuzzy, 32 clients, p99 | ms | 98.1 (96.2-103) | 30.4 (30.3-30.7) | 3.23x |
-| fuzzy, 32 clients, throughput | queries/s | 751 (734-764) | 2,898 (2,895-2,903) | 3.86x |
-| wildcard, 1 client, p50 | ms | 0.362 (0.353-0.365) | 0.143 (0.142-0.144) | 2.53x |
-| wildcard, 1 client, p99 | ms | 0.49 (0.488-0.495) | 0.187 (0.186-0.189) | 2.62x |
-| wildcard, 1 client, throughput | queries/s | 2,957 (2,889-3,007) | 6,871 (6,803-6,887) | 2.32x |
-| wildcard, 8 clients, p50 | ms | 0.618 (0.617-0.631) | 0.251 (0.251-0.252) | 2.46x |
-| wildcard, 8 clients, p99 | ms | 1.49 (1.36-1.53) | 0.45 (0.449-0.451) | 3.31x |
-| wildcard, 8 clients, throughput | queries/s | 12,212 (12,165-12,364) | 30,451 (30,335-30,452) | 2.49x |
-| wildcard, 32 clients, p50 | ms | 1.5 (1.49-1.52) | 0.659 (0.658-0.66) | 2.27x |
-| wildcard, 32 clients, p99 | ms | 10.6 (10.6-11) | 2.16 (2.15-2.17) | 4.90x |
-| wildcard, 32 clients, throughput | queries/s | 14,263 (14,106-14,294) | 42,634 (42,574-42,677) | 2.99x |
-| facet, 1 client, p50 | ms | 0.39 (0.389-0.391) | 0.173 (0.172-0.174) | 2.25x |
-| facet, 1 client, p99 | ms | 7.1 (6.19-7.23) | 0.695 (0.693-0.696) | 10.22x |
-| facet, 1 client, throughput | queries/s | 1,449 (1,446-1,531) | 4,887 (4,865-4,915) | 3.37x |
-| facet, 8 clients, p50 | ms | 0.74 (0.732-0.757) | 0.292 (0.29-0.293) | 2.53x |
-| facet, 8 clients, p99 | ms | 11.8 (10.6-11.8) | 1.12 (1.12-1.12) | 10.51x |
-| facet, 8 clients, throughput | queries/s | 6,607 (6,601-6,778) | 23,402 (23,340-23,486) | 3.54x |
-| facet, 32 clients, p50 | ms | 2.17 (2.16-2.24) | 0.845 (0.842-0.85) | 2.57x |
-| facet, 32 clients, p99 | ms | 40.2 (37.4-41.1) | 3.52 (3.5-3.52) | 11.43x |
-| facet, 32 clients, throughput | queries/s | 7,115 (7,098-7,385) | 30,935 (30,772-30,996) | 4.35x |
-| sort, 1 client, p50 | ms | 0.394 (0.39-0.397) | 0.16 (0.159-0.161) | 2.46x |
-| sort, 1 client, p99 | ms | 0.669 (0.664-0.7) | 0.248 (0.246-0.25) | 2.70x |
-| sort, 1 client, throughput | queries/s | 2,315 (2,306-2,335) | 5,957 (5,900-6,000) | 2.57x |
-| sort, 8 clients, p50 | ms | 0.703 (0.7-0.71) | 0.265 (0.265-0.265) | 2.65x |
-| sort, 8 clients, p99 | ms | 1.64 (1.61-1.64) | 0.473 (0.473-0.473) | 3.46x |
-| sort, 8 clients, throughput | queries/s | 10,321 (10,311-10,356) | 28,454 (28,437-28,464) | 2.76x |
-| sort, 32 clients, p50 | ms | 1.76 (1.75-1.79) | 0.693 (0.692-0.693) | 2.54x |
-| sort, 32 clients, p99 | ms | 12.9 (12.9-13) | 2.51 (2.5-2.52) | 5.14x |
-| sort, 32 clients, throughput | queries/s | 11,638 (11,617-11,765) | 39,380 (39,338-39,431) | 3.38x |
-| highlight, 1 client, p50 | ms | 0.561 (0.554-0.562) | 0.196 (0.196-0.197) | 2.86x |
-| highlight, 1 client, p99 | ms | 0.706 (0.699-0.709) | 0.263 (0.263-0.264) | 2.68x |
-| highlight, 1 client, throughput | queries/s | 1,739 (1,737-1,756) | 4,832 (4,815-4,842) | 2.78x |
-| highlight, 8 clients, p50 | ms | 0.906 (0.895-0.91) | 0.326 (0.324-0.328) | 2.78x |
-| highlight, 8 clients, p99 | ms | 1.9 (1.88-1.92) | 0.535 (0.533-0.54) | 3.54x |
-| highlight, 8 clients, throughput | queries/s | 7,983 (7,964-8,068) | 22,708 (22,566-22,800) | 2.84x |
-| highlight, 32 clients, p50 | ms | 2.4 (2.4-2.43) | 0.823 (0.822-0.825) | 2.92x |
-| highlight, 32 clients, p99 | ms | 15.1 (15-15.2) | 2.68 (2.67-2.7) | 5.65x |
-| highlight, 32 clients, throughput | queries/s | 8,959 (8,895-9,013) | 33,278 (33,272-33,378) | 3.71x |
-| vector-ann, 1 client, p50 | ms | 1.61 (1.55-1.62) | 0.897 (0.896-0.903) | 1.79x |
-| vector-ann, 1 client, p99 | ms | 2.25 (2.1-2.27) | 0.992 (0.991-0.993) | 2.26x |
-| vector-ann, 1 client, throughput | queries/s | 621 (615-631) | 1,111 (1,101-1,112) | 1.79x |
-| vector-ann, 8 clients, p50 | ms | 8.04 (7.9-8.1) | 3.85 (3.85-3.85) | 2.09x |
-| vector-ann, 8 clients, p99 | ms | 16.9 (16.6-17) | 7.46 (7.45-7.52) | 2.27x |
-| vector-ann, 8 clients, throughput | queries/s | 956 (951-976) | 1,947 (1,947-1,948) | 2.04x |
-| vector-ann, 32 clients, p50 | ms | 29.7 (29.3-30) | 14.3 (14.3-14.3) | 2.08x |
-| vector-ann, 32 clients, p99 | ms | 55.9 (54.8-56) | 35.9 (35.4-36.3) | 1.56x |
-| vector-ann, 32 clients, throughput | queries/s | 1,045 (1,041-1,063) | 2,060 (2,060-2,064) | 1.97x |
-| vector-exact, 1 client, p50 | ms | 17.2 (17.1-17.3) | 5.47 (5.46-5.5) | 3.14x |
-| vector-exact, 1 client, p99 | ms | 18.4 (18.2-19.8) | 6.12 (6.09-6.17) | 3.01x |
-| vector-exact, 1 client, throughput | queries/s | 58 (57.5-58.3) | 182 (180-182) | 3.13x |
-| vector-exact, 8 clients, p50 | ms | 41.8 (41.1-42.3) | 9.78 (9.61-10.1) | 4.28x |
-| vector-exact, 8 clients, p99 | ms | 62.8 (62.3-64.2) | 12.8 (12.7-12.8) | 4.92x |
-| vector-exact, 8 clients, throughput | queries/s | 187 (185-191) | 798 (794-802) | 4.27x |
-| vector-exact, 32 clients, p50 | ms | 169 (165-171) | 28.9 (27.8-30) | 5.85x |
-| vector-exact, 32 clients, p99 | ms | 229 (224-232) | 47 (46.3-51.5) | 4.87x |
-| vector-exact, 32 clients, throughput | queries/s | 191 (188-194) | 992 (986-1,026) | 5.21x |
-| peak RSS over the run | MiB | 2,999 (2,958-4,992) | 1,545 (1,509-1,548) | 1.94x |
-| RSS at the end | MiB | 1,731 (1,719-2,122) | 884 (882-884) | 1.96x |
-| Java heap used at the end | MiB | 266 (261-353) | n/a | n/a |
-| disk at the end | MiB | 516 (510-527) | 469 (469-469) | 1.10x |
-| restart with built indexes, to healthy | s | 2.79 (2.77-2.87) | 0.733 (0.731-0.749) | 3.81x |
-| restart with built indexes, to first query | s | 3.35 (3.3-3.41) | 0.734 (0.731-0.75) | 4.56x |
-| RSS after the restart | MiB | 771 (725-895) | 362 (362-363) | 2.13x |
+| start, empty data directory, to healthy | s | 1.98 (1.93-2.23) | 0.399 (0.394-0.462) | 4.95x |
+| RSS 5 s after start, no indexes | MiB | 338 (334-344) | 22.7 (21.8-23.1) | 14.88x |
+| initial sync, text documents | docs/s | 91,023 (90,919-92,638) | 192,969 (191,923-195,736) | 2.12x |
+| initial sync, 768-dim vectors | docs/s | 5,853 (5,820-5,867) | 11,300 (11,228-11,386) | 1.93x |
+| lag at 1000 writes/s, p50 | ms | 1,013 (938-1,015) | < 1 (every round) | - |
+| lag at 1000 writes/s, max of 50 | ms | 1,053 (1,033-1,055) | 5.33 (5.25-5.63) | 198x |
+| term, 1 client, p50 | ms | 0.236 (0.233-0.257) | 0.073 (0.072-0.073) | 3.23x |
+| term, 1 client, p99 | ms | 0.439 (0.416-0.459) | 0.093 (0.093-0.093) | 4.72x |
+| term, 1 client, throughput | queries/s | 3,983 (3,676-4,067) | 13,207 (13,160-13,410) | 3.32x |
+| term, 8 clients, p50 | ms | 0.427 (0.418-0.45) | 0.128 (0.128-0.129) | 3.34x |
+| term, 8 clients, p99 | ms | 1.16 (1.08-1.17) | 0.253 (0.252-0.254) | 4.59x |
+| term, 8 clients, throughput | queries/s | 16,442 (15,802-17,055) | 55,502 (54,965-55,659) | 3.38x |
+| term, 32 clients, p50 | ms | 1.17 (1.14-1.23) | 0.308 (0.307-0.309) | 3.80x |
+| term, 32 clients, p99 | ms | 6.86 (6.38-7.27) | 0.706 (0.706-0.71) | 9.72x |
+| term, 32 clients, throughput | queries/s | 19,845 (18,877-20,289) | 96,865 (96,609-96,960) | 4.88x |
+| phrase, 1 client, p50 | ms | 0.236 (0.234-0.252) | 0.081 (0.08-0.082) | 2.91x |
+| phrase, 1 client, p99 | ms | 1.35 (1.32-1.41) | 0.332 (0.328-0.333) | 4.06x |
+| phrase, 1 client, throughput | queries/s | 2,998 (2,826-3,003) | 9,910 (9,848-10,053) | 3.31x |
+| phrase, 8 clients, p50 | ms | 0.451 (0.443-0.467) | 0.155 (0.155-0.155) | 2.91x |
+| phrase, 8 clients, p99 | ms | 2.33 (2.33-2.41) | 0.92 (0.917-0.927) | 2.53x |
+| phrase, 8 clients, throughput | queries/s | 12,804 (12,311-12,868) | 36,185 (36,152-36,227) | 2.83x |
+| phrase, 32 clients, p50 | ms | 1.17 (1.17-1.22) | 0.5 (0.498-0.502) | 2.34x |
+| phrase, 32 clients, p99 | ms | 14.4 (13.9-14.9) | 3.45 (3.41-3.47) | 4.17x |
+| phrase, 32 clients, throughput | queries/s | 14,380 (13,674-14,558) | 45,716 (45,707-45,773) | 3.18x |
+| compound, 1 client, p50 | ms | 0.442 (0.428-0.455) | 0.178 (0.178-0.18) | 2.48x |
+| compound, 1 client, p99 | ms | 1.03 (1.02-1.06) | 0.268 (0.264-0.269) | 3.86x |
+| compound, 1 client, throughput | queries/s | 2,000 (1,919-2,053) | 5,384 (5,332-5,415) | 2.69x |
+| compound, 8 clients, p50 | ms | 0.784 (0.748-0.796) | 0.312 (0.31-0.312) | 2.51x |
+| compound, 8 clients, p99 | ms | 2.05 (1.93-2.07) | 0.628 (0.626-0.631) | 3.26x |
+| compound, 8 clients, throughput | queries/s | 8,830 (8,599-9,191) | 23,702 (23,700-23,800) | 2.68x |
+| compound, 32 clients, p50 | ms | 2.1 (2.04-2.2) | 0.863 (0.862-0.864) | 2.43x |
+| compound, 32 clients, p99 | ms | 14.3 (14.3-15) | 3.24 (3.23-3.25) | 4.42x |
+| compound, 32 clients, throughput | queries/s | 10,003 (9,535-10,281) | 31,465 (31,412-31,483) | 3.15x |
+| fuzzy, 1 client, p50 | ms | 6.74 (6.65-6.8) | 0.731 (0.73-0.731) | 9.22x |
+| fuzzy, 1 client, p99 | ms | 12.8 (12-12.9) | 1.19 (1.19-1.2) | 10.69x |
+| fuzzy, 1 client, throughput | queries/s | 153 (152-155) | 1,271 (1,270-1,272) | 8.29x |
+| fuzzy, 8 clients, p50 | ms | 10.7 (10.5-10.7) | 2.68 (2.67-2.68) | 3.98x |
+| fuzzy, 8 clients, p99 | ms | 22.5 (21.4-22.9) | 7.97 (7.92-8.04) | 2.83x |
+| fuzzy, 8 clients, throughput | queries/s | 733 (733-746) | 2,579 (2,577-2,591) | 3.52x |
+| fuzzy, 32 clients, p50 | ms | 39.7 (39.5-40.1) | 9.64 (9.58-9.64) | 4.12x |
+| fuzzy, 32 clients, p99 | ms | 98.1 (97.5-99.2) | 30.3 (29.7-30.4) | 3.24x |
+| fuzzy, 32 clients, throughput | queries/s | 745 (742-747) | 2,931 (2,931-2,935) | 3.94x |
+| wildcard, 1 client, p50 | ms | 0.348 (0.34-0.37) | 0.136 (0.136-0.137) | 2.56x |
+| wildcard, 1 client, p99 | ms | 0.47 (0.453-0.496) | 0.178 (0.178-0.18) | 2.64x |
+| wildcard, 1 client, throughput | queries/s | 3,109 (2,873-3,157) | 7,207 (7,136-7,214) | 2.32x |
+| wildcard, 8 clients, p50 | ms | 0.605 (0.592-0.636) | 0.238 (0.238-0.238) | 2.54x |
+| wildcard, 8 clients, p99 | ms | 1.35 (1.3-1.41) | 0.426 (0.424-0.426) | 3.16x |
+| wildcard, 8 clients, throughput | queries/s | 12,918 (12,157-12,987) | 32,184 (32,174-32,187) | 2.49x |
+| wildcard, 32 clients, p50 | ms | 1.43 (1.42-1.5) | 0.618 (0.618-0.62) | 2.31x |
+| wildcard, 32 clients, p99 | ms | 10.7 (10.2-11.2) | 2 (2-2.01) | 5.37x |
+| wildcard, 32 clients, throughput | queries/s | 14,785 (13,934-15,095) | 45,556 (45,464-45,606) | 3.08x |
+| facet, 1 client, p50 | ms | 0.36 (0.357-0.384) | 0.162 (0.161-0.163) | 2.22x |
+| facet, 1 client, p99 | ms | 6.47 (6.17-7.44) | 0.684 (0.682-0.684) | 9.46x |
+| facet, 1 client, throughput | queries/s | 1,546 (1,482-1,588) | 5,173 (5,148-5,177) | 3.35x |
+| facet, 8 clients, p50 | ms | 0.713 (0.693-0.726) | 0.273 (0.272-0.274) | 2.61x |
+| facet, 8 clients, p99 | ms | 10.9 (10.5-12) | 1.1 (1.1-1.1) | 9.91x |
+| facet, 8 clients, throughput | queries/s | 6,928 (6,675-7,066) | 24,702 (24,557-24,718) | 3.57x |
+| facet, 32 clients, p50 | ms | 2.11 (2.01-2.13) | 0.791 (0.788-0.793) | 2.67x |
+| facet, 32 clients, p99 | ms | 38.6 (37.1-42.6) | 3.31 (3.3-3.33) | 11.66x |
+| facet, 32 clients, throughput | queries/s | 7,454 (7,184-7,582) | 33,058 (32,969-33,143) | 4.44x |
+| sort, 1 client, p50 | ms | 0.372 (0.368-0.391) | 0.152 (0.151-0.153) | 2.45x |
+| sort, 1 client, p99 | ms | 0.665 (0.638-0.68) | 0.238 (0.237-0.24) | 2.79x |
+| sort, 1 client, throughput | queries/s | 2,429 (2,354-2,436) | 6,233 (6,188-6,283) | 2.57x |
+| sort, 8 clients, p50 | ms | 0.674 (0.674-0.7) | 0.249 (0.249-0.251) | 2.71x |
+| sort, 8 clients, p99 | ms | 1.56 (1.56-1.59) | 0.449 (0.448-0.452) | 3.49x |
+| sort, 8 clients, throughput | queries/s | 10,636 (10,462-10,672) | 30,183 (30,060-30,210) | 2.84x |
+| sort, 32 clients, p50 | ms | 1.7 (1.7-1.74) | 0.649 (0.648-0.65) | 2.62x |
+| sort, 32 clients, p99 | ms | 12.8 (12.8-12.9) | 2.33 (2.32-2.34) | 5.52x |
+| sort, 32 clients, throughput | queries/s | 11,953 (11,759-11,992) | 42,239 (42,163-42,250) | 3.53x |
+| highlight, 1 client, p50 | ms | 0.536 (0.533-0.559) | 0.185 (0.183-0.186) | 2.90x |
+| highlight, 1 client, p99 | ms | 0.72 (0.714-0.726) | 0.25 (0.249-0.251) | 2.88x |
+| highlight, 1 client, throughput | queries/s | 1,814 (1,743-1,825) | 5,112 (5,085-5,158) | 2.82x |
+| highlight, 8 clients, p50 | ms | 0.872 (0.864-0.91) | 0.307 (0.306-0.308) | 2.84x |
+| highlight, 8 clients, p99 | ms | 1.86 (1.82-1.91) | 0.504 (0.503-0.505) | 3.70x |
+| highlight, 8 clients, throughput | queries/s | 8,273 (7,954-8,371) | 24,001 (23,983-24,086) | 2.90x |
+| highlight, 32 clients, p50 | ms | 2.34 (2.28-2.45) | 0.777 (0.775-0.777) | 3.01x |
+| highlight, 32 clients, p99 | ms | 14.8 (14.7-15.3) | 2.44 (2.4-2.44) | 6.07x |
+| highlight, 32 clients, throughput | queries/s | 9,273 (8,857-9,378) | 35,669 (35,591-35,704) | 3.85x |
+| vector-ann, 1 client, p50 | ms | 1.63 (1.62-1.64) | 1.18 (1.18-1.18) | 1.38x |
+| vector-ann, 1 client, p99 | ms | 2.31 (2.08-2.33) | 1.28 (1.27-1.28) | 1.81x |
+| vector-ann, 1 client, throughput | queries/s | 604 (600-611) | 843 (842-844) | 1.40x |
+| vector-ann, 8 clients, p50 | ms | 8.07 (8.05-8.24) | 3.43 (3.42-3.44) | 2.35x |
+| vector-ann, 8 clients, p99 | ms | 17.3 (16.9-17.4) | 7.37 (7.3-7.57) | 2.35x |
+| vector-ann, 8 clients, throughput | queries/s | 948 (934-953) | 2,146 (2,143-2,151) | 2.26x |
+| vector-ann, 32 clients, p50 | ms | 30.2 (29.9-30.7) | 12.7 (12.6-12.7) | 2.38x |
+| vector-ann, 32 clients, p99 | ms | 57.3 (56.7-57.5) | 33.1 (32.8-33.4) | 1.73x |
+| vector-ann, 32 clients, throughput | queries/s | 1,030 (1,016-1,039) | 2,312 (2,311-2,318) | 2.24x |
+| vector-exact, 1 client, p50 | ms | 17.1 (17.1-17.1) | 5.41 (5.4-5.43) | 3.16x |
+| vector-exact, 1 client, p99 | ms | 18.3 (18.3-18.4) | 6.07 (6.07-6.08) | 3.02x |
+| vector-exact, 1 client, throughput | queries/s | 58.3 (58.1-58.3) | 183 (183-183) | 3.14x |
+| vector-exact, 8 clients, p50 | ms | 42 (42-42.1) | 9.26 (9.22-9.57) | 4.54x |
+| vector-exact, 8 clients, p99 | ms | 63 (61.4-64.1) | 12.3 (12.1-12.7) | 5.14x |
+| vector-exact, 8 clients, throughput | queries/s | 186 (186-187) | 827 (804-828) | 4.44x |
+| vector-exact, 32 clients, p50 | ms | 169 (168-170) | 28.8 (27.8-29.2) | 5.89x |
+| vector-exact, 32 clients, p99 | ms | 223 (220-231) | 45.5 (45.4-52.7) | 4.91x |
+| vector-exact, 32 clients, throughput | queries/s | 190 (189-190) | 1,016 (976-1,034) | 5.35x |
+| peak RSS over the run | MiB | 2,895 (2,354-3,898) | 1,494 (1,483-1,507) | 1.94x |
+| RSS at the end | MiB | 2,069 (2,066-2,098) | 873 (869-873) | 2.37x |
+| Java heap used at the end | MiB | 439 (289-479) | n/a | n/a |
+| disk at the end | MiB | 553 (550-555) | 469 (469-470) | 1.18x |
+| restart with built indexes, to healthy | s | 2.78 (2.75-2.79) | 0.741 (0.736-0.742) | 3.75x |
+| restart with built indexes, to first query | s | 3.2 (3.13-3.26) | 0.742 (0.737-0.743) | 4.32x |
+| RSS after the restart | MiB | 609 (568-657) | 364 (362-365) | 1.67x |
 
 Query errors: none. Incomplete rounds: none.
 
 Notes on reading the table:
 
-- **Vector-ann at 1 client**: decaf answered 1,111 queries per second and Java 621. Since
+- **Vector-ann at 1 client**: decaf answered 843 queries per second and Java 604. Since
   rc3.16, decaf walks the graph of one query on the cores that the running queries leave free.
+  Since rc3.26, that walk takes 16 candidates at a time in a fixed order, so a query returns the
+  same rows on every run however many cores are free. In rc3.16 to rc3.24 the result could depend
+  on thread timing. This costs throughput at 1 client: 843 queries per second against 1,111 for
+  rc3.24.
   Since rc3.23, the 8-bit form of each vector is stored together with its scale and length, so a
   comparison reads one place in memory instead of three.
   Decaf's recall in these queries was higher in all three builds of the recall check (see below).
+- **Phrase**: since rc3.26, decaf stops a phrase query as soon as no document can still hold all
+  its words, and skips word positions a word at a time. Against rc3.24, phrase throughput rose
+  from 7,838 to 9,910 queries per second at 1 client and from 31,109 to 45,716 at 32 clients.
 - **Compound**: since rc3.18, decaf asks the cheapest clause of a compound query first, so the
   required text clause no longer scores every document that the other clauses rule out. Since
   rc3.22, the highest score a block of documents can reach is computed exactly, without a safety
   margin, so a block whose best document can only tie the current tenth hit is skipped. Decaf
-  answered 28,977 compound queries per second at 32 clients and Java 9,733 (2.98x).
+  answered 31,465 compound queries per second at 32 clients and Java 10,003 (3.15x).
 - **Fuzzy**: since rc3.19, decaf sums the scores of a disjunction of many terms, such as the
   terms a fuzzy query expands to, once per block of documents instead of walking every term
-  separately. The scores are the same as before. Decaf answered 1,253 fuzzy queries per second
-  at 1 client and Java 154 (8.13x); at 32 clients 2,898 and 751 (3.86x).
+  separately. The scores are the same as before. Decaf answered 1,271 fuzzy queries per second
+  at 1 client and Java 153 (8.29x); at 32 clients 2,931 and 745 (3.94x).
 - **Facet**: since rc3.22, a facet query that counts buckets finds its ten hits as a query
   without facets does, and counts the facets over the matching documents without scoring each
-  of them. Decaf's p99 at 32 clients was 3.52 ms and Java's 40.2 ms.
+  of them. Decaf's p99 at 32 clients was 3.31 ms and Java's 38.6 ms.
 - **Vector-exact**: since rc3.22, exact searches that run at the same time share one pass over
-  the vectors and score up to four queries per vector at once. Decaf answered 798 exact queries
-  per second at 8 clients and Java 187 (4.27x).
+  the vectors and score up to four queries per vector at once. Decaf answered 827 exact queries
+  per second at 8 clients and Java 186 (4.44x).
 - **Latency against throughput at 8 clients**: since rc3.23, decaf runs each query on a separate
   pool of threads, so the threads that handle network I/O and replication never run a query. In
   rc3.22 a query ran on such a thread. Against rc3.22, the p99 at 32 clients dropped by 19% to
@@ -194,19 +201,19 @@ Notes on reading the table:
   So the extra round trip weighs the same on both images.
 - **The Java heap** in use at the end depends on when the last garbage collection ran. Peak RSS
   is the better measure of what the process needed.
-- **The load client** sustained 86,520 term queries per second at 32 clients against decaf, the
+- **The load client** sustained 96,865 term queries per second at 32 clients against decaf, the
   highest rate in the table. Every other row has a lower rate, so the client was not their limit.
   For the term row at 32 clients itself we cannot rule it out: we did not measure the client's
   CPU use during the run.
-- **Java's vector-ann scaling** is flat: 621 queries per second at 1 client, 956 at 8 (1.5x) and
-  1,045 at 32. Java had 8 cores and an 8 GB heap. We did not investigate why it scales this way.
-- **Machine load.** The highest one-minute load of the whole machine was 16.3 to 17.9 in the Java
-  rounds and 20.4 to 24.7 in the decaf rounds. The load counts every thread that is running or
+- **Java's vector-ann scaling** is flat: 604 queries per second at 1 client, 948 at 8 (1.6x) and
+  1,030 at 32. Java had 8 cores and an 8 GB heap. We did not investigate why it scales this way.
+- **Machine load.** The highest one-minute load of the whole machine was 17.5 to 20.5 in the Java
+  rounds and 23.1 to 26.0 in the decaf rounds. The load counts every thread that is running or
   waiting to run, on the whole machine. It includes the benchmark's own mongot, client and mongod,
   which are pinned to separate core sets that together cover all 24 logical CPUs. A load above 24
   means that threads were queued for a CPU at times. The load was higher in the decaf rounds; we
   did not break it down by process, so we cannot say which threads made the difference. The cores
-  of the mongot under test were at least 98.62 % idle just before every query measurement; we did
+  of the mongot under test were at least 99.56 % idle just before every query measurement; we did
   not measure what else ran during the measurements.
 
 ### Vector search recall
@@ -218,20 +225,17 @@ ran three times. "Top hit found" counts the queries whose first ANN hit is the f
 
 | build | Java mean recall@10 | decaf mean recall@10 | Java lowest | decaf lowest | Java top hit found | decaf top hit found |
 |---|---|---|---|---|---|---|
-| 1 ([data](results/20261227T061138-recall)) | 0.4065 | 0.4760 | 0.0 | 0.1 | 88 of 200 | 100 of 200 |
-| 2 ([data](results/20261227T061138-recall-build2)) | 0.4025 | 0.4690 | 0.0 | 0.1 | 88 of 200 | 98 of 200 |
-| 3 ([data](results/20261227T061138-recall-build3)) | 0.4075 | 0.4830 | 0.0 | 0.1 | 93 of 200 | 101 of 200 |
+| 1 ([data](results/20261228T044215-recall)) | 0.4090 | 0.4615 | 0.1 | 0.1 | 86 of 200 | 108 of 200 |
+| 2 ([data](results/20261228T044215-recall-build2)) | 0.4015 | 0.4540 | 0.0 | 0.0 | 85 of 200 | 86 of 200 |
+| 3 ([data](results/20261228T044215-recall-build3)) | 0.3935 | 0.4670 | 0.0 | 0.1 | 96 of 200 | 100 of 200 |
 
-Java's mean recall ranged from 0.4025 to 0.4075 and decaf's from 0.4690 to 0.4830. Decaf's recall
-was higher in each of the three builds, by 0.07. Decaf also found the exact top hit in more
+Java's mean recall ranged from 0.3935 to 0.4090 and decaf's from 0.4540 to 0.4670. Decaf's recall
+was higher in each of the three builds, by 0.05 to 0.07. Decaf also found the exact top hit in more
 queries than Java in each build. Three builds are a small
 sample. In any case decaf does not buy its vector speed with worse results.
 
-Exact search returned the same top 10 ids with the same scores on both images for all 200
-queries in every build. The order was the same too, except for one query in build 2, where two
-documents tie at score 0.5685149431228638. In that build Java returned them in the other order
-than in its other builds. Decaf returned them in the same order in all three builds, and in the
-three builds of the previous run. The recall of both images is low because the vectors
+Exact search returned the same top 10 ids with the same scores, in the same order, on both
+images for all 200 queries in every build. The recall of both images is low because the vectors
 are uniformly random, which puts most vectors at a similar distance from any query and makes
 approximate search hard; 100 candidates is also a small number for 768 dimensions.
 

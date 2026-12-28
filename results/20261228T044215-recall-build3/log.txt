@@ -3,10 +3,10 @@ decaf: building the vector index
 {
  "java": {
   "queries": 200,
-  "mean_recall_at_10": 0.40650000000000003,
+  "mean_recall_at_10": 0.3935,
   "min_recall_at_10": 0.0,
   "queries_with_full_recall": 0,
-  "top_hit_found": 88,
+  "top_hit_found": 96,
   "open_cursors_of_200": {
    "term": 200,
    "phrase": 41,
@@ -22,7 +22,7 @@ decaf: building the vector index
  },
  "decaf": {
   "queries": 200,
-  "mean_recall_at_10": 0.476,
+  "mean_recall_at_10": 0.46699999999999997,
   "min_recall_at_10": 0.1,
   "queries_with_full_recall": 0,
   "top_hit_found": 100,

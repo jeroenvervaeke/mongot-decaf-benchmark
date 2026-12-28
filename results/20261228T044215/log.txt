@@ -1,0 +1,13 @@
+round 1: java starts at 04:42:19, load 0.49
+round 1: ends at 04:57:49
+round 2: decaf starts at 04:57:49, load 5.48
+round 2: ends at 05:12:38
+round 3: decaf starts at 05:12:38, load 3.76
+round 3: ends at 05:27:29
+round 4: java starts at 05:27:29, load 3.46
+round 4: ends at 05:42:53
+round 5: java starts at 05:42:53, load 4.71
+round 5: ends at 05:58:17
+round 6: decaf starts at 05:58:17, load 4.95
+round 6: ends at 06:13:04
+done: results/20261228T044215/table.md
