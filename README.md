@@ -13,15 +13,18 @@ This repository compares two implementations of mongot, the search server behind
 
 ## What mongot-decaf is
 
-mongot-decaf is an unofficial, work-in-progress implementation of mongot in Rust.
+[mongot-decaf](https://github.com/jeroenvervaeke/mongot-decaf) is a proof of concept created by
+Jeroen Vervaeke: an implementation of mongot in Rust. It is not an official MongoDB product, and it
+is not affiliated with or endorsed by MongoDB, Inc. It is under the same license as the Community
+edition of mongot, the Server Side Public License (SSPL).
 
 It is meant to answer the same commands as Java mongot. The evidence for that comes from outside
 this repository: decaf passes the mongot conformance suite in its own repository, 2363 of 2363
 scenarios, against mongod 9.0.9. Each scenario drives mongod and mongot through a series of steps
 and asserts the expected replies and statuses, and the commands that mongot sends to mongod. The
 scenarios were written against Java mongot and are run against it as the reference. The suite is
-not public yet, so readers cannot check this claim themselves. This benchmark measures speed and
-resources, not compatibility.
+public, in [`conformance/`](https://github.com/jeroenvervaeke/mongot-decaf/tree/master/conformance)
+of the mongot-decaf repository. This benchmark measures speed and resources, not compatibility.
 
 Both images run as containers from their public images with the same configuration file
 ([`config/mongot.yml`](config/mongot.yml)), against the same mongod, on the same cores. The only
