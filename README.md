@@ -13,8 +13,10 @@ This repository compares two implementations of mongot, the search server behind
 
 ## What mongot-decaf is
 
-[mongot-decaf](https://github.com/jeroenvervaeke/mongot-decaf) is an unofficial, work-in-progress
-implementation of mongot in Rust.
+[mongot-decaf](https://github.com/jeroenvervaeke/mongot-decaf) is a proof of concept created by
+Jeroen Vervaeke: an implementation of mongot in Rust. It is not an official MongoDB product, and it
+is not affiliated with or endorsed by MongoDB, Inc. It is under the same license as the Community
+edition of mongot, the Server Side Public License (SSPL).
 
 It is meant to answer the same commands as Java mongot. The evidence for that comes from outside
 this repository: decaf passes the mongot conformance suite in its own repository, 2363 of 2363
